@@ -2,7 +2,7 @@
 
 Bespoke fragrance experience booking app for weddings and events. Mobile-first, responsive up to desktop — every screen is a 390px column on phones and widens at `md:`/`lg:` (multi-column grids on Home/Catalogue, card-chrome-on-a-backdrop for the single-column flow screens). Built in Next.js 14 App Router with Tailwind CSS and TypeScript.
 
-**Live:** https://the-blended-pnre3bojz-aagrahnigam-mastersunions-projects.vercel.app  
+**Live:** https://the-blended-co.vercel.app  
 **Repo:** https://github.com/aagrahnigam-mastersunion/blended-co
 
 ---
