@@ -1,8 +1,9 @@
 'use client'
 
 import { useState } from 'react'
-import { TransDir, BookingData } from '@/types'
-import { EVENT_TYPES, PRODUCTS, DELHI_CITIES } from '@/lib/data'
+import { TransDir, BookingData, ExperienceSelection } from '@/types'
+import { EVENT_TYPES, EXPERIENCES, EXPERIENCE_CATEGORIES } from '@/lib/data'
+import { calculateQuote, priceFor, cheapestFrom } from '@/lib/pricing'
 import type { LeadPayload } from '@/app/api/leads/route'
 import Shell from '@/components/ui/Shell'
 import BrandLogo from '@/components/ui/BrandLogo'
@@ -19,10 +20,12 @@ interface BookingScreenProps {
   transDir: TransDir
 }
 
+const BOOKABLE_CATEGORIES = EXPERIENCE_CATEGORIES.filter(c => c !== 'Live Artists')
+
 export default function BookingScreen({ onBack, onQuote, leadSource, transDir }: BookingScreenProps) {
   const [eventType, setEventType] = useState('Wedding')
   const [guests, setGuests] = useState(100)
-  const [selectedProducts, setSelectedProducts] = useState<string[]>(['perfume'])
+  const [selections, setSelections] = useState<ExperienceSelection[]>([{ id: 'perfume-bar', tier: 'Silver' }])
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
   const [date, setDate] = useState('')
@@ -30,8 +33,13 @@ export default function BookingScreen({ onBack, onQuote, leadSource, transDir }:
   const [errors, setErrors] = useState<Errors>({})
   const [submitting, setSubmitting] = useState(false)
 
-  const toggleProduct = (id: string) =>
-    setSelectedProducts(prev => prev.includes(id) ? prev.filter(p => p !== id) : [...prev, id])
+  const toggleExperience = (id: string, firstTier: string) =>
+    setSelections(prev =>
+      prev.some(s => s.id === id) ? prev.filter(s => s.id !== id) : [...prev, { id, tier: firstTier }]
+    )
+
+  const setTier = (id: string, tier: string) =>
+    setSelections(prev => prev.map(s => (s.id === id ? { ...s, tier } : s)))
 
   const validate = (): Errors => {
     const e: Errors = {}
@@ -39,7 +47,7 @@ export default function BookingScreen({ onBack, onQuote, leadSource, transDir }:
     if (!phone.trim() || !/^\+?[0-9]{10,13}$/.test(phone.replace(/\s/g, ''))) e.phone = 'Valid phone number required'
     if (!date) e.date = 'Please select a date'
     if (!city.trim()) e.city = 'Please enter city'
-    if (selectedProducts.length === 0) e.products = 'Select at least one product'
+    if (selections.length === 0) e.products = 'Select at least one experience'
     return e
   }
 
@@ -49,23 +57,13 @@ export default function BookingScreen({ onBack, onQuote, leadSource, transDir }:
 
     setSubmitting(true)
 
-    // Calculate totals here so we can include them in the lead
-    const productDetails = selectedProducts.map(id => PRODUCTS.find(p => p.id === id)!)
-    const subtotal = productDetails.reduce((s, p) => s + p.price * guests, 0)
-    const comboDiscount = selectedProducts.length === 3 ? 0.20 : selectedProducts.length === 2 ? 0.12 : 0
-    const weddingDiscount = eventType === 'Wedding' ? 0.10 : 0
-    const totalDiscPct = Math.min(comboDiscount + weddingDiscount, 0.30)
-    const afterDiscount = subtotal - Math.round(subtotal * totalDiscPct)
-    const setupFee = 5000
-    const travelFee = !DELHI_CITIES.some(c => city.toLowerCase().includes(c)) ? 3000 : 0
-    const total = afterDiscount + setupFee + travelFee
-    const perGuest = Math.round(total / guests)
+    const result = calculateQuote({ eventType, guests, selections, city })
 
     const lead: LeadPayload = {
       name, phone, eventType, eventDate: date, city, guests,
-      products: productDetails.map(p => p.label),
-      estimatedTotal: total,
-      perGuestPrice: perGuest,
+      products: result.lineItems.map(li => `${li.name} — ${li.tierLabel} (${li.tierUnit})`),
+      estimatedTotal: result.total,
+      perGuestPrice: result.perGuest,
       source: leadSource,
     }
 
@@ -77,7 +75,7 @@ export default function BookingScreen({ onBack, onQuote, leadSource, transDir }:
     }).catch(() => { /* silently swallow network errors */ })
 
     setSubmitting(false)
-    onQuote({ eventType, guests, selectedProducts, name, phone, date, city })
+    onQuote({ eventType, guests, selectedExperiences: selections, name, phone, date, city })
   }
 
   const labelCls = 'font-sans text-xs text-taupe tracking-[0.06em] uppercase block mb-2'
@@ -159,61 +157,99 @@ export default function BookingScreen({ onBack, onQuote, leadSource, transDir }:
             </div>
           </div>
 
-          {/* Products */}
+          {/* Experience bars */}
           <div className="animate-booking-section" style={{ animationDelay: '0.19s' }}>
             <label className={labelCls}>Experience bars</label>
             {errors.products && <div className="font-sans text-xs text-coral mb-2">{errors.products}</div>}
-            <div className="flex flex-col gap-2.5">
-              {PRODUCTS.map((p, pi) => {
-                const sel = selectedProducts.includes(p.id)
-                return (
-                  <button
-                    key={p.id}
-                    onClick={() => toggleProduct(p.id)}
-                    className="rounded-brand px-5 py-[18px] cursor-pointer flex items-center justify-between border-[1.5px] transition-all duration-[240ms]"
-                    style={{
-                      background: sel ? '#3D2020' : '#F2E4DC',
-                      borderColor: sel ? '#3D2020' : 'transparent',
-                      transform: sel ? 'scale(1.01)' : 'scale(1)',
-                      animationDelay: `${0.19 + pi * 0.06}s`,
-                    }}
-                  >
-                    <div className="text-left">
-                      <div
-                        className="font-sans text-sm font-medium transition-colors duration-200"
-                        style={{ color: sel ? '#FBF7F4' : '#3D2020' }}
-                      >
-                        {p.label}
-                      </div>
-                      <div
-                        className="font-sans text-xs mt-[3px] transition-colors duration-200"
-                        style={{ color: sel ? 'rgba(251,247,244,0.55)' : '#9A7468' }}
-                      >
-                        {p.desc}
-                      </div>
-                    </div>
-                    <div
-                      className="w-6 h-6 rounded-full flex items-center justify-center shrink-0 border-[1.5px] transition-all duration-[220ms]"
-                      style={{
-                        background: sel ? '#D4957E' : 'transparent',
-                        borderColor: sel ? '#D4957E' : '#9A7468',
-                        transform: sel ? 'scale(1)' : 'scale(0.9)',
-                      }}
-                    >
-                      {sel && (
-                        <svg key="check" width="11" height="9" viewBox="0 0 11 9" fill="none" className="animate-check-bounce">
-                          <path d="M1 4L4 7.5L10 1" stroke="#FBF7F4" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                        </svg>
-                      )}
-                    </div>
-                  </button>
-                )
-              })}
-            </div>
-            {selectedProducts.length === 2 && (
+
+            {BOOKABLE_CATEGORIES.map(cat => {
+              const items = EXPERIENCES.filter(exp => exp.category === cat && exp.tiers)
+              if (!items.length) return null
+              return (
+                <div key={cat} className="mb-4 last:mb-0">
+                  <div className="font-sans text-[11px] text-taupe/80 tracking-[0.1em] uppercase mb-2">{cat}</div>
+                  <div className="flex flex-col gap-2.5">
+                    {items.map(exp => {
+                      const sel = selections.find(s => s.id === exp.id)
+                      const price = sel ? priceFor(exp, sel.tier, guests) : cheapestFrom(exp, guests)!
+                      const multiTier = (exp.tiers?.length ?? 0) > 1
+
+                      return (
+                        <div
+                          key={exp.id}
+                          className="rounded-brand overflow-hidden border-[1.5px] transition-all duration-[240ms]"
+                          style={{
+                            background: sel ? '#3D2020' : '#F2E4DC',
+                            borderColor: sel ? '#3D2020' : 'transparent',
+                          }}
+                        >
+                          <button
+                            onClick={() => toggleExperience(exp.id, exp.tiers![0].label)}
+                            className="w-full cursor-pointer flex items-center justify-between px-5 py-[18px]"
+                          >
+                            <div className="text-left">
+                              <div
+                                className="font-sans text-sm font-medium transition-colors duration-200"
+                                style={{ color: sel ? '#FBF7F4' : '#3D2020' }}
+                              >
+                                {exp.name}
+                              </div>
+                              <div
+                                className="font-sans text-xs mt-[3px] transition-colors duration-200"
+                                style={{ color: sel ? 'rgba(251,247,244,0.55)' : '#9A7468' }}
+                              >
+                                {sel ? `₹${price}/guest · ${sel.tier}` : `From ₹${price}/guest`}
+                              </div>
+                            </div>
+                            <div
+                              className="w-6 h-6 rounded-full flex items-center justify-center shrink-0 border-[1.5px] transition-all duration-[220ms]"
+                              style={{
+                                background: sel ? '#D4957E' : 'transparent',
+                                borderColor: sel ? '#D4957E' : '#9A7468',
+                                transform: sel ? 'scale(1)' : 'scale(0.9)',
+                              }}
+                            >
+                              {sel && (
+                                <svg width="11" height="9" viewBox="0 0 11 9" fill="none" className="animate-check-bounce">
+                                  <path d="M1 4L4 7.5L10 1" stroke="#FBF7F4" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                                </svg>
+                              )}
+                            </div>
+                          </button>
+
+                          {sel && multiTier && (
+                            <div className="px-5 pb-4 flex gap-2 flex-wrap">
+                              {exp.tiers!.map(t => {
+                                const active = sel.tier === t.label
+                                return (
+                                  <button
+                                    key={t.label}
+                                    onClick={() => setTier(exp.id, t.label)}
+                                    className="rounded-[20px] px-3.5 py-[7px] font-sans text-[12px] border-[1.5px] cursor-pointer transition-colors duration-200"
+                                    style={{
+                                      background: active ? '#D4957E' : 'transparent',
+                                      borderColor: active ? '#D4957E' : 'rgba(251,247,244,0.3)',
+                                      color: '#FBF7F4',
+                                    }}
+                                  >
+                                    {t.label} <span className="opacity-60 text-[10px]">{t.unit}</span>
+                                  </button>
+                                )
+                              })}
+                            </div>
+                          )}
+                        </div>
+                      )
+                    })}
+                  </div>
+                </div>
+              )
+            })}
+
+            {selections.length === 2 && (
               <div className="font-sans text-xs text-gold mt-2.5 animate-booking-section">✦ 12% combo discount applied</div>
             )}
-            {selectedProducts.length === 3 && (
+            {selections.length >= 3 && (
               <div className="font-sans text-xs text-gold mt-2.5 animate-booking-section">✦ 20% combo discount applied</div>
             )}
           </div>

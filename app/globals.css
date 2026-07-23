@@ -2,6 +2,10 @@
 @tailwind components;
 @tailwind utilities;
 
+button, a {
+  -webkit-tap-highlight-color: transparent;
+}
+
 /* Custom scrollbar */
 ::-webkit-scrollbar { width: 4px; }
 ::-webkit-scrollbar-thumb { background: #F2E4DC; border-radius: 8px; }

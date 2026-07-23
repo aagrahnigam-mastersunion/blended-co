@@ -1,6 +1,6 @@
 # The Blended Co. — App Context
 
-Bespoke fragrance experience booking app for weddings and events. Mobile-first (max-width 390px), built in Next.js 14 App Router with Tailwind CSS and TypeScript.
+Bespoke fragrance experience booking app for weddings and events. Mobile-first, responsive up to desktop — every screen is a 390px column on phones and widens at `md:`/`lg:` (multi-column grids on Home/Catalogue, card-chrome-on-a-backdrop for the single-column flow screens). Built in Next.js 14 App Router with Tailwind CSS and TypeScript.
 
 **Live:** https://the-blended-pnre3bojz-aagrahnigam-mastersunions-projects.vercel.app  
 **Repo:** https://github.com/aagrahnigam-mastersunion/blended-co
@@ -31,24 +31,26 @@ app/
 
 components/
   ui/
-    Shell.tsx         # max-w-[390px] mx-auto wrapper, takes optional style for bg colour
+    Shell.tsx         # Outer full-bleed wrapper + inner capped content column (max-w-mobile, widens at md:/lg:); optional style (bg colour) applies to the outer wrapper; optional `wide` prop for multi-column screens
     BrandLogo.tsx     # Inline SVG logo, props: size = 'sm' | 'md' | 'lg'
     Btn.tsx           # Button/anchor, props: variant, as, href, disabled
     BackBtn.tsx       # Left-arrow back button
     Ornament.tsx      # Gold line-circle-line decorative element
     Divider.tsx       # 1px peach horizontal rule
   screens/
-    HomeScreen.tsx    # Landing — two cards: quiz and booking
-    WheelScreen.tsx   # Interactive SVG fragrance wheel
-    ResultScreen.tsx  # Scent profile reveal — full-bleed colour background
-    BookingScreen.tsx # Form + quote calculator + lead POST
-    QuoteScreen.tsx   # Itemised quote + WhatsApp CTA
+    HomeScreen.tsx     # Landing — quiz, booking, and catalogue cards (grid on desktop)
+    WheelScreen.tsx    # Interactive SVG fragrance wheel
+    ResultScreen.tsx   # Scent profile reveal — full-bleed colour background
+    CatalogueScreen.tsx # Experience catalogue — 14 stations, category filter, expandable pricing
+    BookingScreen.tsx  # Form + tiered experience/tier picker + lead POST
+    QuoteScreen.tsx    # Itemised quote + WhatsApp CTA
 
 lib/
-  data.ts             # All static data: FAMILIES, SUB_SEGMENTS, PROFILES, PRODUCTS, EVENT_TYPES, DELHI_CITIES
+  data.ts             # All static data: FAMILIES, SUB_SEGMENTS, PROFILES, EXPERIENCES, EXPERIENCE_CATEGORIES, EVENT_TYPES, DELHI_CITIES
+  pricing.ts          # Shared tiered-pricing engine: bandIndex, priceFor, cheapestFrom, calculateQuote — used by both BookingScreen and QuoteScreen
 
 types/
-  index.ts            # Screen, TransDir, ProfileKey, VariantKey, SelectedSegment, BookingData
+  index.ts            # Screen, TransDir, ProfileKey, VariantKey, SelectedSegment, ExperienceBar, PriceTier, PriceBand, ExperienceSelection, BookingData
 ```
 
 ---
@@ -59,17 +61,20 @@ All navigation is **client-side state** — no URL changes, no router.
 
 ```
 home ──→ quiz ──→ result ──→ booking ──→ quote
-  └─────────────────→ booking ──→ quote
+  ├──────────────────→ booking ──→ quote
+  ├──→ catalogue (from home)
+  └──→ catalogue (from result) ──→ booking ──→ quote
 ```
 
 State lives entirely in `app/page.tsx`:
 
 ```ts
-screen:      Screen        // 'home' | 'quiz' | 'result' | 'booking' | 'quote'
-quizResult:  ProfileKey    // set when wheel resolves — 'SK' | 'RW' | 'VB' | 'MO'
-quoteData:   BookingData   // set when booking form submits
-bookingFrom: Screen        // tracks whether booking was entered from 'home' or 'result'
-transDir:    TransDir      // 'forward' | 'back' — drives slide animation class
+screen:        Screen        // 'home' | 'quiz' | 'result' | 'booking' | 'quote' | 'catalogue'
+quizResult:    ProfileKey    // set when wheel resolves — 'SK' | 'RW' | 'VB' | 'MO'
+quoteData:     BookingData   // set when booking form submits
+bookingFrom:   Screen        // tracks whether booking was entered from 'home', 'result', or 'catalogue'
+catalogueFrom: Screen        // tracks whether catalogue was entered from 'home' or 'result'
+transDir:      TransDir      // 'forward' | 'back' — drives slide animation class
 ```
 
 `go(screen, dir)` scrolls to top, sets direction, then swaps screen. Screens receive `transDir` and apply `animate-slide-forward` or `animate-slide-back` on their root div.
@@ -92,7 +97,7 @@ Defined in `tailwind.config.ts` under `theme.extend`.
 
 Font classes: `font-serif` (Cormorant Garamond), `font-sans` (DM Sans).  
 Border radius: `rounded-brand` = 12px.  
-Max width: `max-w-mobile` = 390px (applied in Shell).
+Max width: `max-w-mobile` = 390px — the mobile content width, applied in `Shell`. `Shell` widens this at `md:`/`lg:` (`md:max-w-xl lg:max-w-2xl` normally, `md:max-w-3xl lg:max-w-5xl` when `<Shell wide>` is passed, used by Home and Catalogue for their grid layouts).
 
 ---
 
@@ -155,31 +160,41 @@ Amber  → VB (Velvet Bloom)
 
 ---
 
-## Quote Calculator (`BookingScreen.tsx` + `QuoteScreen.tsx`)
+## Quote Calculator (`lib/pricing.ts`)
 
-Pricing is calculated in **both** screens independently (same formula, no shared state for the numbers):
+Pricing is calculated by a **shared** helper, `calculateQuote()`, imported by both `BookingScreen.tsx` and `QuoteScreen.tsx` — no more duplicated formula.
+
+Each bookable `ExperienceBar` (see `lib/data.ts → EXPERIENCES`) has `tiers` (e.g. Silver/Gold/Platinum, each with a `unit` like "10 ml") and `bands` — exactly 3 price bands in fixed order `[100–200 guests, 200–300 guests, 300+ guests]`, where `band.prices[i]` is the price for `tiers[i]`. Price per guest **decreases** as guest count increases (bulk pricing). The 3 "Live Artists" stations (Live Calligraphy, Live Engraving, Caricature) have no per-guest price — only a `pricingNote` — and are not selectable in the booking flow.
 
 ```ts
-// 1. Base subtotal
-subtotal = sum of (product.price × guests) for each selected product
+// 1. Guest count → price band (guests < 100 fall back to the 100–200 band,
+//    which is the highest per-guest price — correct, not just a fallback)
+bandIndex = guests <= 200 ? 0 : guests <= 300 ? 1 : 2
 
-// 2. Combo discount (applied to subtotal)
-comboDiscount = selectedProducts.length === 3 ? 0.20
-              : selectedProducts.length === 2 ? 0.12
+// 2. Per-line pricing
+unitPrice = experience.bands[bandIndex].prices[tierIndex]
+lineTotal = unitPrice × guests
+
+// 3. Base subtotal
+subtotal = sum of lineTotal for each selected experience
+
+// 4. Combo discount (applied to subtotal)
+comboDiscount = selections.length >= 3 ? 0.20
+              : selections.length === 2 ? 0.12
               : 0
 
-// 3. Wedding discount (applied to subtotal, stacks with combo)
+// 5. Wedding discount (applied to subtotal, stacks with combo)
 weddingDiscount = eventType === 'Wedding' ? 0.10 : 0
 
-// 4. Total discount capped at 30%
+// 6. Total discount capped at 30%
 totalDiscPct = Math.min(comboDiscount + weddingDiscount, 0.30)
 afterDiscount = subtotal - Math.round(subtotal × totalDiscPct)
 
-// 5. Fixed fees
+// 7. Fixed fees
 setupFee  = 5000
 travelFee = city is NOT in DELHI_CITIES list ? 3000 : 0
 
-// 6. Final totals
+// 8. Final totals
 total    = afterDiscount + setupFee + travelFee
 perGuest = Math.round(total / guests)
 ```
@@ -187,12 +202,7 @@ perGuest = Math.round(total / guests)
 **Delhi city list** (no travel fee): delhi, gurgaon, gurugram, noida, faridabad, ghaziabad, greater noida.  
 Detection is `city.toLowerCase().includes(c)` — partial match, so "South Delhi" qualifies.
 
-**Product prices:**
-```
-Perfume Bar   ₹180/guest
-Candle Bar    ₹220/guest
-Potpourri Bar ₹130/guest
-```
+Booking's "Experience bars" section lists all 11 tiered `EXPERIENCES` (grouped by category), pre-selected with `{ id: 'perfume-bar', tier: 'Silver' }`. Selecting one reveals a tier picker if it has more than one tier; single-tier ("Standard") experiences auto-assign.
 
 ---
 
@@ -203,7 +213,7 @@ Potpourri Bar ₹130/guest
 3. A `LeadPayload` object is built:
    ```ts
    { name, phone, eventType, eventDate, city, guests,
-     products: string[],   // human labels e.g. ['Perfume Bar', 'Candle Bar']
+     products: string[],   // human labels incl. tier, e.g. ['Perfume Bar — Gold (30 ml)']
      estimatedTotal, perGuestPrice,
      source: 'quiz_flow' | 'direct' }
    ```
@@ -262,10 +272,9 @@ All keyframes and durations are defined in `tailwind.config.ts`. Applied as util
 
 ## Things Not Yet Built
 
-- Sanya's actual WhatsApp number (placeholder `91XXXXXXXXXX` in `.env.local`)
-- Google Apps Script deployed and URL set in `.env.local`
-- Vercel env vars set (app will silently skip lead save until done)
-- GitHub ↔ Vercel auto-deploy link (connection failed during CLI deploy — set manually in Vercel dashboard under Settings → Git)
+- Local `.env.local` still has the WhatsApp number placeholder (`91XXXXXXXXXX`) — `GOOGLE_SHEET_WEBHOOK_URL` locally is a real URL. Both `NEXT_PUBLIC_WHATSAPP_NUMBER` and `GOOGLE_SHEET_WEBHOOK_URL` ARE set on Vercel (Production) — double check the WhatsApp value there isn't also the placeholder.
+- GitHub ↔ Vercel auto-deploy link — unclear if this is connected; deploy manually with `vercel --prod` if pushing to GitHub doesn't trigger a new deployment.
+- Custom Gifting catalogue section (totes, jewellery boxes, luggage tags, etc. from the source PDF) — only the 14 Live Stations were built; scoped out deliberately.
 - Admin/dashboard view of leads
 - Thank-you / confirmation screen after quote is sent
 - Analytics / event tracking

@@ -12,8 +12,11 @@
 
 # build output
 /build
+*.tsbuildinfo
 
 # misc
 .DS_Store
 *.pem
 npm-debug.log*
+
+.vercel

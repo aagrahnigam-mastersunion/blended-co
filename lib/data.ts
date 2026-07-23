@@ -1,4 +1,4 @@
-import type { ProfileKey } from '@/types'
+import type { ProfileKey, ExperienceBar, ExperienceCategory } from '@/types'
 
 export const FAMILIES = [
   { id: 'Floral', start: -45,  end: 45,  color: '#B88A8A', selColor: '#C09898', profile: 'RW' as ProfileKey,
@@ -58,10 +58,148 @@ export const PROFILES: Record<ProfileKey, {
 
 export const EVENT_TYPES = ['Wedding', 'Birthday', 'Corporate', 'Pop-up'] as const
 
-export const PRODUCTS = [
-  { id: 'perfume',   label: 'Perfume Bar',   price: 180, desc: '₹180/guest' },
-  { id: 'candle',    label: 'Candle Bar',    price: 220, desc: '₹220/guest' },
-  { id: 'potpourri', label: 'Potpourri Bar', price: 130, desc: '₹130/guest' },
-] as const
-
 export const DELHI_CITIES = ['delhi', 'gurgaon', 'gurugram', 'noida', 'faridabad', 'ghaziabad', 'greater noida']
+
+export const EXPERIENCE_CATEGORIES: ExperienceCategory[] = ['Fragrance', 'Beauty & Glow', 'Keepsakes', 'Live Artists']
+
+export const EXPERIENCES: ExperienceBar[] = [
+  {
+    id: 'perfume-bar', name: 'Perfume Bar', category: 'Fragrance',
+    image: '/catalogue/perfume-bar.jpg',
+    blurb: 'Blend and bottle a custom eau de parfum on the spot.',
+    tiers: [{ label: 'Silver', unit: '10 ml' }, { label: 'Gold', unit: '30 ml' }, { label: 'Platinum', unit: '50 ml' }],
+    bands: [
+      { qty: '100–200', prices: [250, 350, 450] },
+      { qty: '200–300', prices: [225, 325, 425] },
+      { qty: '300+', prices: [200, 300, 400] },
+    ],
+  },
+  {
+    id: 'ittar-bar', name: 'Ittar Bar', category: 'Fragrance',
+    image: '/catalogue/ittar-bar.jpg',
+    blurb: 'Traditional attar blending, poured into roll-on takeaways.',
+    tiers: [{ label: 'Silver', unit: '10 ml roll-on' }],
+    bands: [
+      { qty: '100–200', prices: [300] },
+      { qty: '200–300', prices: [275] },
+      { qty: '300+', prices: [250] },
+    ],
+  },
+  {
+    id: 'car-perfume-bar', name: 'Car Perfume Bar', category: 'Fragrance',
+    image: '/catalogue/car-perfume-bar.jpg',
+    blurb: 'Hanging car diffusers, custom-scented and monogrammed.',
+    tiers: [{ label: 'Standard', unit: '10 ml' }],
+    bands: [
+      { qty: '100–200', prices: [275] },
+      { qty: '200–300', prices: [250] },
+      { qty: '300+', prices: [225] },
+    ],
+  },
+  {
+    id: 'candle-bar', name: 'Candle Bar', category: 'Fragrance',
+    image: '/catalogue/candle-bar.jpg',
+    blurb: 'Pour and personalise a scented candle to take home.',
+    tiers: [{ label: 'Silver', unit: 'decoration, per shot glass' }, { label: 'Gold', unit: 'DIY, per shell' }],
+    bands: [
+      { qty: '100–200', prices: [350, 400] },
+      { qty: '200–300', prices: [325, 375] },
+      { qty: '300+', prices: [300, 350] },
+    ],
+  },
+  {
+    id: 'potpourri-bar', name: 'Potpourri Bar', category: 'Fragrance',
+    image: '/catalogue/potpourri-bar.jpg',
+    blurb: 'Mix dried florals and botanicals into a scented potli.',
+    tiers: [{ label: 'Silver', unit: '200 gms' }, { label: 'Gold', unit: '350 gms' }],
+    bands: [
+      { qty: '100–200', prices: [250, 350] },
+      { qty: '200–300', prices: [225, 325] },
+      { qty: '300+', prices: [200, 300] },
+    ],
+  },
+  {
+    id: 'bath-salts-bar', name: 'Bath Salts Bar', category: 'Fragrance',
+    image: '/catalogue/bath-salts-bar.jpg',
+    blurb: 'Layer aromatic salts and petals for an at-home soak.',
+    tiers: [{ label: 'Silver', unit: '90 gms' }, { label: 'Gold', unit: '150 gms' }],
+    bands: [
+      { qty: '100–200', prices: [250, 325] },
+      { qty: '200–300', prices: [225, 300] },
+      { qty: '300+', prices: [200, 275] },
+    ],
+  },
+  {
+    id: 'glitter-bar', name: 'Glitter Bar', category: 'Beauty & Glow',
+    image: '/catalogue/glitter-bar.jpg',
+    blurb: 'Face gems and glow makeup for a party-ready look.',
+    tiers: [{ label: 'Standard', unit: 'per person' }],
+    bands: [
+      { qty: '100–200', prices: [400] },
+      { qty: '200–300', prices: [350] },
+      { qty: '300+', prices: [300] },
+    ],
+  },
+  {
+    id: 'charm-bar', name: 'Charm Bar', category: 'Keepsakes',
+    image: '/catalogue/charm-bar.jpg',
+    blurb: 'Pick and clip charms onto a bag or keychain.',
+    tiers: [{ label: 'Standard', unit: 'bag charms, per set' }],
+    bands: [
+      { qty: '100–200', prices: [350] },
+      { qty: '200–300', prices: [325] },
+      { qty: '300+', prices: [300] },
+    ],
+  },
+  {
+    id: 'polaroid-frame-bar', name: 'Polaroid Frame Bar', category: 'Keepsakes',
+    image: '/catalogue/polaroid-frame-bar.jpg',
+    blurb: 'Instant photos, framed with fresh florals on the spot.',
+    tiers: [{ label: 'Silver', unit: 'hanging' }, { label: 'Gold', unit: 'standing' }],
+    bands: [
+      { qty: '100–200', prices: [450, 475] },
+      { qty: '200–300', prices: [425, 450] },
+      { qty: '300+', prices: [400, 425] },
+    ],
+  },
+  {
+    id: 'block-printing-bar', name: 'Block Printing Bar', category: 'Keepsakes',
+    image: '/catalogue/block-printing-bar.jpg',
+    blurb: 'Hand block-print totes and vanity kits, guest by guest.',
+    tiers: [{ label: 'Silver', unit: 'vanity kit' }, { label: 'Gold', unit: 'tote bag' }, { label: 'Platinum', unit: 'tote bag, large' }],
+    bands: [
+      { qty: '100–200', prices: [300, 375, 425] },
+      { qty: '200–300', prices: [275, 350, 400] },
+      { qty: '300+', prices: [250, 325, 375] },
+    ],
+  },
+  {
+    id: 'patch-bar', name: 'Patch Bar', category: 'Keepsakes',
+    image: '/catalogue/patch-bar.jpg',
+    blurb: 'Iron-on patches to personalise totes and vanity kits.',
+    tiers: [{ label: 'Silver', unit: 'vanity kit' }, { label: 'Gold', unit: 'tote bag' }],
+    bands: [
+      { qty: '100–200', prices: [375, 425] },
+      { qty: '200–300', prices: [350, 400] },
+      { qty: '300+', prices: [325, 375] },
+    ],
+  },
+  {
+    id: 'live-calligraphy', name: 'Live Calligraphy', category: 'Live Artists',
+    image: '/catalogue/live-calligraphy.jpg',
+    blurb: 'On-site hand lettering across tags, fans, hats and more.',
+    pricingNote: 'Products offered include luggage tags, hand fans, hats, hair brushes, passport holders and jewellery boxes. Custom quotes available on request.',
+  },
+  {
+    id: 'live-engraving', name: 'Live Engraving', category: 'Live Artists',
+    image: '/catalogue/live-engraving.jpg',
+    blurb: 'Names and dates engraved onto glassware and keepsakes.',
+    pricingNote: 'Suitable for engraving on tumblers, shot glasses, coasters, pocket mirrors, mugs and perfume bottles. Custom quote available on request.',
+  },
+  {
+    id: 'caricature', name: 'Caricature', category: 'Live Artists',
+    image: '/catalogue/caricature.jpg',
+    blurb: 'A live artist sketches personalised caricatures for guests.',
+    pricingNote: 'Pricing starts at ₹20,000 per artist. Please get in touch for a customized quotation.',
+  },
+]

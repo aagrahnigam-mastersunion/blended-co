@@ -8,12 +8,13 @@ import Ornament from '@/components/ui/Ornament'
 interface HomeScreenProps {
   onQuiz: () => void
   onBook: () => void
+  onCatalogue: () => void
   transDir: TransDir
 }
 
-export default function HomeScreen({ onQuiz, onBook, transDir }: HomeScreenProps) {
+export default function HomeScreen({ onQuiz, onBook, onCatalogue, transDir }: HomeScreenProps) {
   return (
-    <Shell>
+    <Shell wide>
       <div className={transDir === 'back' ? 'animate-slide-back' : 'animate-slide-forward'} style={{ display: 'flex', flexDirection: 'column', flex: 1 }}>
 
         {/* Hero */}
@@ -26,12 +27,12 @@ export default function HomeScreen({ onQuiz, onBook, transDir }: HomeScreenProps
         </div>
 
         {/* Cards */}
-        <div className="px-5 flex flex-col gap-3.5">
+        <div className="px-5 flex flex-col gap-3.5 md:grid md:grid-cols-3 md:items-stretch md:gap-4">
 
           {/* Quiz card */}
           <button
             onClick={onQuiz}
-            className="bg-peach border border-transparent rounded-brand p-6 cursor-pointer text-left w-full transition-[border-color,transform] duration-200 hover:border-rosewood hover:-translate-y-px"
+            className="bg-peach border border-transparent rounded-brand p-6 cursor-pointer text-left w-full h-full transition-[border-color,transform] duration-200 hover:border-rosewood hover:-translate-y-px"
           >
             <div className="flex items-center justify-between">
               <div>
@@ -59,7 +60,7 @@ export default function HomeScreen({ onQuiz, onBook, transDir }: HomeScreenProps
           {/* Book card */}
           <button
             onClick={onBook}
-            className="bg-espresso border border-espresso rounded-brand p-6 cursor-pointer text-left w-full transition-[background,transform] duration-200 hover:bg-rosewood hover:-translate-y-px"
+            className="bg-espresso border border-espresso rounded-brand p-6 cursor-pointer text-left w-full h-full transition-[background,transform] duration-200 hover:bg-rosewood hover:-translate-y-px"
           >
             <div className="flex items-center justify-between">
               <div>
@@ -83,6 +84,22 @@ export default function HomeScreen({ onQuiz, onBook, transDir }: HomeScreenProps
                 </span>
               ))}
             </div>
+          </button>
+
+          {/* Catalogue card */}
+          <button
+            onClick={onCatalogue}
+            className="bg-cream border-[1.5px] border-peach rounded-brand p-5 cursor-pointer text-left w-full h-full transition-[border-color,transform] duration-200 hover:border-rosewood hover:-translate-y-px flex items-center justify-between gap-3"
+          >
+            <div>
+              <div className="font-serif text-[17px] font-medium text-espresso">Browse the catalogue</div>
+              <div className="font-sans text-[12px] text-taupe mt-[3px] leading-snug">
+                14 live stations, from perfume bars to keepsakes
+              </div>
+            </div>
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" className="shrink-0">
+              <path d="M6 3l5 5-5 5" stroke="#9A7468" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
           </button>
         </div>
 

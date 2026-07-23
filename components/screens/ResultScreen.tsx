@@ -12,10 +12,11 @@ interface ResultScreenProps {
   profileKey: ProfileKey
   onBook: () => void
   onRetake: () => void
+  onCatalogue: () => void
   transDir: TransDir
 }
 
-export default function ResultScreen({ profileKey, onBook, onRetake, transDir }: ResultScreenProps) {
+export default function ResultScreen({ profileKey, onBook, onRetake, onCatalogue, transDir }: ResultScreenProps) {
   const p = PROFILES[profileKey]
   const isLight = p.textColor === '#3D2020'
 
@@ -82,6 +83,13 @@ export default function ResultScreen({ profileKey, onBook, onRetake, transDir }:
             }}
           >
             Book this experience
+          </Btn>
+          <Btn
+            variant="outline"
+            onClick={onCatalogue}
+            style={{ borderColor: p.textColor, color: p.textColor, opacity: 0.85, background: 'transparent' }}
+          >
+            Browse the full catalogue
           </Btn>
           <Btn
             variant="ghost"

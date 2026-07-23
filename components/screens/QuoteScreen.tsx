@@ -1,7 +1,7 @@
 'use client'
 
 import { TransDir, BookingData } from '@/types'
-import { PRODUCTS, DELHI_CITIES } from '@/lib/data'
+import { calculateQuote } from '@/lib/pricing'
 import Shell from '@/components/ui/Shell'
 import BrandLogo from '@/components/ui/BrandLogo'
 import BackBtn from '@/components/ui/BackBtn'
@@ -43,24 +43,18 @@ interface QuoteScreenProps {
 }
 
 export default function QuoteScreen({ data, onBack, onHome, transDir }: QuoteScreenProps) {
-  const { eventType, guests, selectedProducts, name, date, city } = data
+  const { eventType, guests, selectedExperiences, name, date, city } = data
 
-  const productDetails = selectedProducts.map(id => PRODUCTS.find(p => p.id === id)!)
-  const subtotal = productDetails.reduce((s, p) => s + p.price * guests, 0)
-  const comboDiscount = selectedProducts.length === 3 ? 0.20 : selectedProducts.length === 2 ? 0.12 : 0
-  const weddingDiscount = eventType === 'Wedding' ? 0.10 : 0
-  const totalDiscPct = Math.min(comboDiscount + weddingDiscount, 0.30)
-  const afterDiscount = subtotal - Math.round(subtotal * totalDiscPct)
-  const setupFee = 5000
-  const travelFee = !DELHI_CITIES.some(c => city.toLowerCase().includes(c)) ? 3000 : 0
-  const total = afterDiscount + setupFee + travelFee
-  const perGuest = Math.round(total / guests)
+  const {
+    lineItems, subtotal, comboDiscount, weddingDiscount,
+    setupFee, travelFee, total, perGuest,
+  } = calculateQuote({ eventType, guests, selections: selectedExperiences, city })
 
   const formatDate = (d: string) =>
     d ? new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' }) : ''
 
   const waText = encodeURIComponent(
-    `Hi Sanya, I'd like to book ${eventType} for ${guests} guests. Products: ${productDetails.map(p => p.label).join(', ')}. Estimated quote: ₹${total.toLocaleString('en-IN')}. My name is ${name}.`
+    `Hi Sanya, I'd like to book ${eventType} for ${guests} guests. Products: ${lineItems.map(li => `${li.name} (${li.tierLabel})`).join(', ')}. Estimated quote: ₹${total.toLocaleString('en-IN')}. My name is ${name}.`
   )
   const waNumber = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER ?? ''
   const waUrl = `https://wa.me/${waNumber}?text=${waText}`
@@ -102,9 +96,9 @@ export default function QuoteScreen({ data, onBack, onHome, transDir }: QuoteScr
               </div>
             </div>
             <div className="mt-3.5 flex gap-[7px] flex-wrap">
-              {productDetails.map(p => (
-                <span key={p.id} className="font-sans text-xs text-espresso bg-cream rounded-[20px] px-3 py-1 border border-peach">
-                  {p.label}
+              {lineItems.map(li => (
+                <span key={li.id} className="font-sans text-xs text-espresso bg-cream rounded-[20px] px-3 py-1 border border-peach">
+                  {li.name} · {li.tierLabel}
                 </span>
               ))}
             </div>
@@ -113,8 +107,12 @@ export default function QuoteScreen({ data, onBack, onHome, transDir }: QuoteScr
           {/* Pricing */}
           <div className="mt-[22px]">
             <div className="font-sans text-[11px] text-taupe tracking-[0.15em] uppercase mb-1">Pricing breakdown</div>
-            {productDetails.map(p => (
-              <Row key={p.id} label={`${p.label} (₹${p.price} × ${guests})`} value={`₹${(p.price * guests).toLocaleString('en-IN')}`} />
+            {lineItems.map(li => (
+              <Row
+                key={li.id}
+                label={`${li.name} — ${li.tierLabel} (${li.tierUnit}) × ${guests}`}
+                value={`₹${li.lineTotal.toLocaleString('en-IN')}`}
+              />
             ))}
             {comboDiscount > 0 && (
               <Row label={`Combo discount (${comboDiscount * 100}% off)`} value={`−₹${Math.round(subtotal * comboDiscount).toLocaleString('en-IN')}`} gold />
