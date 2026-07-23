@@ -104,8 +104,21 @@ export default function HomeScreen({ onQuiz, onBook, onCatalogue, transDir }: Ho
         </div>
 
         {/* Footer */}
-        <div className="mt-auto px-7 pt-9 text-center">
+        <div className="mt-auto px-7 pt-9 pb-2 text-center">
           <div className="font-sans text-xs text-taupe">Walk-in · By appointment · Delhi NCR</div>
+          <a
+            href="https://www.instagram.com/theblendedco_/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-[7px] mt-3.5 text-taupe hover:text-rosewood transition-colors duration-200"
+          >
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none">
+              <rect x="3" y="3" width="18" height="18" rx="5.5" stroke="currentColor" strokeWidth="1.4" />
+              <circle cx="12" cy="12" r="4.2" stroke="currentColor" strokeWidth="1.4" />
+              <circle cx="17.2" cy="6.8" r="1" fill="currentColor" />
+            </svg>
+            <span className="font-sans text-xs tracking-[0.02em]">@theblendedco_</span>
+          </a>
         </div>
       </div>
     </Shell>
